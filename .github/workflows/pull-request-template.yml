@@ -1,0 +1,16 @@
+name: Pull request template
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate PR body
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate pull request body
+        run: python3 scripts/check_pr_template.py --event-file "$GITHUB_EVENT_PATH"
