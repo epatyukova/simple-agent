@@ -26,6 +26,9 @@ jobs:
           fi
       - name: Scan staged-equivalent repository content for secrets
         run: python3 scripts/check_secrets.py
+      - name: Synchronize locked dependencies
+        if: hashFiles('pyproject.toml', 'uv.lock') != ''
+        run: uv sync --locked --all-groups
       - name: Run standard verification
         if: hashFiles('pyproject.toml', 'uv.lock') != ''
         run: make verify
