@@ -10,13 +10,19 @@ import sys
 from pathlib import Path
 
 PATTERNS = (
-    ("private key", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----")),
+    (
+        "private key",
+        re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----"),
+    ),
     ("AWS access key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
     ("GitHub token", re.compile(r"\bgh[pousr]_[A-Za-z0-9_]{20,}\b")),
     ("Slack token", re.compile(r"\bxox[baprs]-[0-9A-Za-z-]{20,}\b")),
-    ("generic secret assignment", re.compile(
-        r"(?i)\b(?:api[_-]?key|secret|password|token|private[_-]?key)\b\s*[:=]\s*['\"](?!''|\"\")[^'\"]{12,}['\"]"
-    )),
+    (
+        "generic secret assignment",
+        re.compile(
+            r"(?i)\b(?:api[_-]?key|secret|password|token|private[_-]?key)\b\s*[:=]\s*['\"](?!''|\"\")[^'\"]{12,}['\"]"
+        ),
+    ),
 )
 IGNORED_SUFFIXES = {".lock", ".pyc", ".png", ".jpg", ".jpeg", ".gif", ".pdf"}
 
@@ -29,7 +35,11 @@ def files_to_scan(staged: bool) -> list[Path]:
             capture_output=True,
         ).stdout
         return [Path(item) for item in output.decode().split("\0") if item]
-    return [path for path in Path(".").rglob("*") if path.is_file() and ".git" not in path.parts]
+    return [
+        path
+        for path in Path(".").rglob("*")
+        if path.is_file() and ".git" not in path.parts
+    ]
 
 
 def main() -> int:
@@ -51,7 +61,10 @@ def main() -> int:
     if findings:
         print("Potential secrets detected:", file=sys.stderr)
         print("\n".join(findings), file=sys.stderr)
-        print("Remove the secret or add a narrowly-scoped, reviewed false-positive rule.", file=sys.stderr)
+        print(
+            "Remove the secret or add a narrowly-scoped, reviewed false-positive rule.",
+            file=sys.stderr,
+        )
         return 1
     return 0
 

@@ -11,15 +11,25 @@ import re
 import shutil
 import subprocess
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 STATES = [
-    "intent-draft", "intent-approved", "spec-approved", "plan-approved",
-    "branch-created", "tests-generated", "tests-committed", "code-generated",
-    "code-verified", "code-committed", "alignment-verified",
-    "merge-request-opened", "merged", "archived",
+    "intent-draft",
+    "intent-approved",
+    "spec-approved",
+    "plan-approved",
+    "branch-created",
+    "tests-generated",
+    "tests-committed",
+    "code-generated",
+    "code-verified",
+    "code-committed",
+    "alignment-verified",
+    "merge-request-opened",
+    "merged",
+    "archived",
 ]
 APPROVAL_RE = re.compile(r"^Status: Approved\s*$", re.MULTILINE)
 APPROVER_RE = re.compile(r"^Approved-by:\s*(\S.+)$", re.MULTILINE)
@@ -57,7 +67,9 @@ def save_state(state: dict[str, Any]) -> None:
     path = state_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(".tmp")
-    temporary.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    temporary.write_text(
+        json.dumps(state, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
     temporary.replace(path)
 
 
@@ -72,7 +84,11 @@ def transition(next_state: str, evidence: dict[str, Any] | None = None) -> None:
         raise SystemExit(f"cannot skip workflow state {current} -> {next_state}")
     if next_state == current:
         return
-    event = {"state": next_state, "at": datetime.now(timezone.utc).isoformat(), "evidence": evidence or {}}
+    event = {
+        "state": next_state,
+        "at": datetime.now(UTC).isoformat(),
+        "evidence": evidence or {},
+    }
     state.update({"state": next_state, "updated_at": event["at"]})
     state.setdefault("history", []).append(event)
     save_state(state)
@@ -100,7 +116,9 @@ def manifest() -> dict[str, str]:
     if not tests.exists():
         return result
     for path in sorted(p for p in tests.rglob("*") if p.is_file()):
-        result[str(path.relative_to(root()))] = hashlib.sha256(path.read_bytes()).hexdigest()
+        result[str(path.relative_to(root()))] = hashlib.sha256(
+            path.read_bytes()
+        ).hexdigest()
     return result
 
 
@@ -117,7 +135,13 @@ def protected_tests_unchanged() -> None:
 
 
 def changed_files(base: str = "HEAD") -> list[str]:
-    result = subprocess.run(["git", "diff", "--name-only", f"{base}...HEAD"], cwd=root(), check=True, text=True, capture_output=True)
+    result = subprocess.run(
+        ["git", "diff", "--name-only", f"{base}...HEAD"],
+        cwd=root(),
+        check=True,
+        text=True,
+        capture_output=True,
+    )
     return [line for line in result.stdout.splitlines() if line]
 
 
@@ -126,9 +150,21 @@ def preflight() -> None:
     if state["state"] != "alignment-verified":
         raise SystemExit("merge-request preflight requires alignment-verified state")
     protected_tests_unchanged()
-    if any(line.startswith("WIP") for line in subprocess.run(["git", "log", "--format=%s", "origin/HEAD..HEAD"], cwd=root(), check=True, text=True, capture_output=True).stdout.splitlines()):
+    if any(
+        line.startswith("WIP")
+        for line in subprocess.run(
+            ["git", "log", "--format=%s", "origin/HEAD..HEAD"],
+            cwd=root(),
+            check=True,
+            text=True,
+            capture_output=True,
+        ).stdout.splitlines()
+    ):
         raise SystemExit("WIP commits are not allowed")
-    if subprocess.run(["git", "diff", "--quiet"], cwd=root()).returncode != 0:
+    if (
+        subprocess.run(["git", "diff", "--quiet"], check=False, cwd=root()).returncode
+        != 0
+    ):
         raise SystemExit("working tree must be clean")
 
 
@@ -142,10 +178,12 @@ def handoff(role: str, item: str) -> None:
         "role": role,
         "item": item,
         "state": state["state"],
-        "created_at": datetime.now(timezone.utc).isoformat(),
+        "created_at": datetime.now(UTC).isoformat(),
         "protected_test_manifest": state.get("test_manifest"),
     }
-    path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    path.write_text(
+        json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
     print(path)
 
 
@@ -153,8 +191,16 @@ def start_branch() -> None:
     state = load_state()
     if state["state"] != "plan-approved":
         raise SystemExit("branch creation requires plan-approved state")
-    if subprocess.run(["git", "status", "--porcelain"], cwd=root(), check=True, text=True, capture_output=True).stdout:
-        raise SystemExit("source tree must be clean before creating the implementation branch")
+    if subprocess.run(
+        ["git", "status", "--porcelain"],
+        cwd=root(),
+        check=True,
+        text=True,
+        capture_output=True,
+    ).stdout:
+        raise SystemExit(
+            "source tree must be clean before creating the implementation branch"
+        )
     branch = f"feat/{change_id()}"
     subprocess.run(["git", "switch", "-c", branch], cwd=root(), check=True)
     state["branch"] = branch
@@ -179,7 +225,11 @@ def archive(pr: str, merge_sha: str, merge_date: str) -> None:
     index = root() / "docs" / "archive" / "README.md"
     index.parent.mkdir(parents=True, exist_ok=True)
     entry = f"- {change_id()}: merged {merge_date}, PR #{pr}, merge {merge_sha}; [archive](pr-{pr}-{change_id()}/)\n"
-    existing = index.read_text(encoding="utf-8") if index.exists() else "# Planning archive\n\n"
+    existing = (
+        index.read_text(encoding="utf-8")
+        if index.exists()
+        else "# Planning archive\n\n"
+    )
     if entry not in existing:
         index.write_text(existing.rstrip() + "\n" + entry, encoding="utf-8")
     transition("archived", {"pr": pr, "merge_sha": merge_sha, "merge_date": merge_date})
@@ -211,7 +261,11 @@ def main() -> int:
             validate_approval("intent.md")
             validate_approval("spec.md")
         validate_approval(args.artifact)
-        mapping = {"intent.md": "intent-approved", "spec.md": "spec-approved", "plan.md": "plan-approved"}
+        mapping = {
+            "intent.md": "intent-approved",
+            "spec.md": "spec-approved",
+            "plan.md": "plan-approved",
+        }
         transition(mapping[args.artifact], {"artifact": args.artifact})
     elif args.command == "manifest":
         state = load_state()
