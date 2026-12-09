@@ -82,7 +82,11 @@ def transition(next_state: str, evidence: dict[str, Any] | None = None) -> None:
         raise SystemExit(f"cannot skip workflow state {current} -> {next_state}")
     if next_state == current:
         return
-    event = {"state": next_state, "at": datetime.now(UTC).isoformat(), "evidence": evidence or {}}
+    event = {
+        "state": next_state,
+        "at": datetime.now(UTC).isoformat(),
+        "evidence": evidence or {},
+    }
     state.update({"state": next_state, "updated_at": event["at"]})
     state.setdefault("history", []).append(event)
     save_state(state)
@@ -153,7 +157,7 @@ def preflight() -> None:
         ).stdout.splitlines()
     ):
         raise SystemExit("WIP commits are not allowed")
-    if subprocess.run(["git", "diff", "--quiet"], cwd=root()).returncode != 0:
+    if subprocess.run(["git", "diff", "--quiet"], check=False, cwd=root()).returncode != 0:
         raise SystemExit("working tree must be clean")
 
 
@@ -179,7 +183,11 @@ def start_branch() -> None:
     if state["state"] != "plan-approved":
         raise SystemExit("branch creation requires plan-approved state")
     if subprocess.run(
-        ["git", "status", "--porcelain"], cwd=root(), check=True, text=True, capture_output=True
+        ["git", "status", "--porcelain"],
+        cwd=root(),
+        check=True,
+        text=True,
+        capture_output=True,
     ).stdout:
         raise SystemExit("source tree must be clean before creating the implementation branch")
     branch = f"feat/{change_id()}"
