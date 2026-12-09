@@ -1,0 +1,26 @@
+name: Workflow validation
+
+on:
+  pull_request:
+  push:
+    branches: [master, main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Validate workflow state and test baseline
+        run: |
+          if [ -f .agent/workflow/*/state.json ]; then
+            python3 scripts/workflow/coordinator.py check-tests
+          fi
+      - name: Scan staged-equivalent repository content for secrets
+        run: python3 scripts/check_secrets.py
+      - name: Run standard verification
+        run: make verify

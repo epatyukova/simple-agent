@@ -1,0 +1,35 @@
+{
+    "version": 1,
+    "hooks": {
+      "preToolUse": [
+        {
+          "command": ".cursor/hooks/require-approved-plan.sh",
+          "matcher": "Write|Edit"
+        },
+        {
+          "command": ".cursor/hooks/workflow.sh preToolUse",
+          "matcher": "Write|Edit|Delete|Move|Bash|Shell"
+        }
+      ],
+      "beforeShellExecution": [
+        {
+          "command": ".cursor/hooks/workflow.sh beforeShellExecution"
+        }
+      ],
+      "afterFileEdit": [
+        {
+          "command": ".cursor/hooks/workflow.sh afterFileEdit"
+        }
+      ],
+      "afterShellExecution": [
+        {
+          "command": ".cursor/hooks/workflow.sh afterShellExecution"
+        }
+      ],
+      "stop": [
+        {
+          "command": ".cursor/hooks/workflow.sh stop"
+        }
+      ]
+    }
+  }

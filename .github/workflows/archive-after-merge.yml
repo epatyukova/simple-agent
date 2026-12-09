@@ -1,0 +1,50 @@
+name: Archive merged planning artifacts
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  archive:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+      - name: Archive intent, spec, and plan
+        env:
+          WORKFLOW_CHANGE_ID: ${{ vars.WORKFLOW_CHANGE_ID }}
+        run: |
+          python3 scripts/workflow/coordinator.py archive \
+            --pr "${{ github.event.pull_request.number }}" \
+            --merge-sha "${{ github.event.pull_request.merge_commit_sha }}" \
+            --merge-date "${{ github.event.pull_request.merged_at }}"
+      - name: Open archival follow-up pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch="docs/archive-pr-${{ github.event.pull_request.number }}"
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
+            git fetch origin "$branch"
+            git switch --track -c "$branch" "origin/$branch"
+          else
+            git switch -c "$branch"
+          fi
+          git add docs/archive .agent/workflow
+          git diff --cached --quiet || git commit -m "docs: archive merged planning artifacts"
+          git push --set-upstream origin "$branch"
+          if [ "$(gh pr list --head "$branch" --json number --jq 'length')" = "0" ]; then
+            gh pr create \
+              --base "${{ github.event.repository.default_branch }}" \
+              --head "$branch" \
+              --title "docs: archive planning artifacts for #${{ github.event.pull_request.number }}" \
+              --body "Archives the approved intent, spec, and plan for merged PR #${{ github.event.pull_request.number }}."
+          fi
