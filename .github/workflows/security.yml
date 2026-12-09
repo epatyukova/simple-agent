@@ -46,3 +46,4 @@ jobs:
         run: |
           uv sync --locked --all-groups
           uv run --locked --no-sync pip-audit --skip-editable
+

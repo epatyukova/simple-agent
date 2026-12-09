@@ -34,3 +34,4 @@ jobs:
           export PAGILA_READER_PASSWORD="$(openssl rand -hex 16)"
           docker compose up --build --wait --wait-timeout 90
           PAGILA_ACCEPTANCE=1 make verify
+
