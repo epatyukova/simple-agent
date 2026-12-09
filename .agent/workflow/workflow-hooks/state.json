@@ -1,0 +1,25 @@
+{
+  "change_id": "workflow-hooks",
+  "history": [
+    {
+      "at": "2026-12-09T13:21:55.804006+00:00",
+      "evidence": {
+        "merge_date": "2026-12-09T13:21:46Z",
+        "merge_sha": "529ef657d5595a7bd5f6b3e5b9a836a744c3d6f3",
+        "pr": "2"
+      },
+      "state": "merged"
+    },
+    {
+      "at": "2026-12-09T13:21:55.804366+00:00",
+      "evidence": {
+        "merge_date": "2026-12-09T13:21:46Z",
+        "merge_sha": "529ef657d5595a7bd5f6b3e5b9a836a744c3d6f3",
+        "pr": "2"
+      },
+      "state": "archived"
+    }
+  ],
+  "state": "archived",
+  "updated_at": "2026-12-09T13:21:55.804366+00:00"
+}
