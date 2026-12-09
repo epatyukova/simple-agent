@@ -1,4 +1,8 @@
 # Implementation plan: Local SQL chat agent
+from spec.md id=088FA65F-1E64-4396-A69B-3DB6D14E31B3
+Author: EP
+Status: approved
+date=2026-12-09 time=10:46:45 id=C8BBE194-0561-46AD-94BA-6C459CEE0317
 
 Status: Draft for review. Review the [intent](intent.md), [specification](spec.md), and [architecture](architecture.md) before starting implementation. Requirement IDs below refer to the specification.
 

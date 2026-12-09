@@ -22,5 +22,12 @@ jobs:
           fi
       - name: Scan staged-equivalent repository content for secrets
         run: python3 scripts/check_secrets.py
+      - uses: astral-sh/setup-uv@v5
+      - name: Synchronize locked dependencies
+        run: uv sync --locked --all-groups
       - name: Run standard verification
-        run: make verify
+        run: |
+          export PAGILA_OWNER_PASSWORD="$(openssl rand -hex 16)"
+          export PAGILA_READER_PASSWORD="$(openssl rand -hex 16)"
+          docker compose up --build --wait --wait-timeout 90
+          PAGILA_ACCEPTANCE=1 make verify

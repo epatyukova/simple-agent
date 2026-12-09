@@ -14,22 +14,23 @@ PATTERNS = (
     ("AWS access key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
     ("GitHub token", re.compile(r"\bgh[pousr]_[A-Za-z0-9_]{20,}\b")),
     ("Slack token", re.compile(r"\bxox[baprs]-[0-9A-Za-z-]{20,}\b")),
-    ("generic secret assignment", re.compile(
-        r"(?i)\b(?:api[_-]?key|secret|password|token|private[_-]?key)\b\s*[:=]\s*['\"](?!''|\"\")[^'\"]{12,}['\"]"
-    )),
+    (
+        "generic secret assignment",
+        re.compile(
+            r"(?i)\b(?:api[_-]?key|secret|password|token|private[_-]?key)\b\s*[:=]\s*['\"](?!''|\"\")[^'\"]{12,}['\"]"
+        ),
+    ),
 )
 IGNORED_SUFFIXES = {".lock", ".pyc", ".png", ".jpg", ".jpeg", ".gif", ".pdf"}
 
 
 def files_to_scan(staged: bool) -> list[Path]:
     if staged:
-        output = subprocess.run(
-            ["git", "diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z"],
-            check=True,
-            capture_output=True,
-        ).stdout
-        return [Path(item) for item in output.decode().split("\0") if item]
-    return [path for path in Path(".").rglob("*") if path.is_file() and ".git" not in path.parts]
+        command = ["git", "diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z"]
+    else:
+        command = ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"]
+    output = subprocess.run(command, check=True, capture_output=True).stdout
+    return [Path(item) for item in output.decode().split("\0") if item]
 
 
 def main() -> int:
@@ -51,7 +52,10 @@ def main() -> int:
     if findings:
         print("Potential secrets detected:", file=sys.stderr)
         print("\n".join(findings), file=sys.stderr)
-        print("Remove the secret or add a narrowly-scoped, reviewed false-positive rule.", file=sys.stderr)
+        print(
+            "Remove the secret or add a narrowly-scoped, reviewed false-positive rule.",
+            file=sys.stderr,
+        )
         return 1
     return 0
 

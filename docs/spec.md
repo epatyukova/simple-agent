@@ -1,4 +1,8 @@
 # Specification: Local SQL chat agent
+(from intent.md id=30952F3E-94A5-4C82-A847-51BF693A637F)
+Author: EP
+Status: approved
+date=2026-12-09 time=10:45:56 id=088FA65F-1E64-4396-A69B-3DB6D14E31B3
 
 This specifies the user-visible behavior and acceptance checks for the [project intent](intent.md). The [architecture](architecture.md) describes how to deliver it.
 

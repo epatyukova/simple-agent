@@ -1,4 +1,4 @@
-.PHONY: check-fast bootstrap format lint type test acceptance architecture hygiene audit security integrity verify approvals mutation workflow-validate workflow-preflight
+.PHONY: check-fast bootstrap format lint type test acceptance architecture hygiene audit security integrity verify approvals mutation workflow-validate workflow-preflight run evaluate
 
 bootstrap:
 	uv sync --locked --all-groups
@@ -61,5 +61,8 @@ workflow-preflight:
 	python3 scripts/workflow/coordinator.py preflight
 
 run:
-	uv run python -m simple_agent
+	uv run --locked --no-sync python -m simple_agent
+
+evaluate:
+	uv run --locked --no-sync python scripts/evaluate_ollama.py
 

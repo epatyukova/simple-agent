@@ -43,7 +43,9 @@ jobs:
       - uses: astral-sh/setup-uv@v5
       - name: Audit locked dependencies
         if: hashFiles('pyproject.toml', 'uv.lock') != ''
-        run: uv run --locked --no-sync pip-audit --skip-editable
+        run: |
+          uv sync --locked --all-groups
+          uv run --locked --no-sync pip-audit --skip-editable
 
   codeql:
     name: CodeQL
