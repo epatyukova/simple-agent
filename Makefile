@@ -12,7 +12,7 @@ lint:
 	uv run --locked --no-sync ruff check .
 
 type:
-	uv run --locked --no-sync mypy
+	uv run --locked --no-sync mypy src tests scripts/evaluate_ollama.py
 
 test:
 	uv run --locked --no-sync pytest --cov --cov-report=term-missing
@@ -20,7 +20,7 @@ test:
 check-fast:
 	uv run --locked --no-sync ruff format --check src tests scripts
 	uv run --locked --no-sync ruff check src tests scripts
-	uv run --locked --no-sync mypy
+	uv run --locked --no-sync mypy src tests scripts/evaluate_ollama.py
 	uv run --locked --no-sync pytest -q -m "not acceptance"
 
 acceptance:
