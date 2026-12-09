@@ -42,8 +42,9 @@ security:
 	uv run --locked --no-sync pip-audit --skip-editable
 
 integrity:
-	uv run --locked --no-sync python scripts/check_test_integrity.py
-	uv run --locked --no-sync python scripts/check_dependency_approval.py
+	uv lock --check
+	python3 scripts/check_secrets.py
+	python3 scripts/workflow/coordinator.py check-tests
 
 verify: lint type test acceptance architecture hygiene
 
