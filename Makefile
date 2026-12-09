@@ -1,4 +1,4 @@
-.PHONY: check-fast bootstrap format lint type test acceptance architecture hygiene audit security integrity verify approvals mutation workflow-validate workflow-preflight
+.PHONY: check-fast bootstrap format lint type test acceptance architecture hygiene audit security integrity verify approvals mutation workflow-validate workflow-preflight run evaluate
 
 bootstrap:
 	uv sync --locked --all-groups
@@ -12,7 +12,7 @@ lint:
 	uv run --locked --no-sync ruff check .
 
 type:
-	uv run --locked --no-sync mypy
+	uv run --locked --no-sync mypy src tests scripts/evaluate_ollama.py
 
 test:
 	uv run --locked --no-sync pytest --cov --cov-report=term-missing
@@ -20,7 +20,7 @@ test:
 check-fast:
 	uv run --locked --no-sync ruff format --check src tests scripts
 	uv run --locked --no-sync ruff check src tests scripts
-	uv run --locked --no-sync mypy
+	uv run --locked --no-sync mypy src tests scripts/evaluate_ollama.py
 	uv run --locked --no-sync pytest -q -m "not acceptance"
 
 acceptance:
@@ -42,8 +42,9 @@ security:
 	uv run --locked --no-sync pip-audit --skip-editable
 
 integrity:
-	uv run --locked --no-sync python scripts/check_test_integrity.py
-	uv run --locked --no-sync python scripts/check_dependency_approval.py
+	uv lock --check
+	python3 scripts/check_secrets.py
+	python3 scripts/workflow/coordinator.py check-tests
 
 verify: lint type test acceptance architecture hygiene
 
@@ -61,5 +62,8 @@ workflow-preflight:
 	python3 scripts/workflow/coordinator.py preflight
 
 run:
-	uv run python -m simple_agent
+	uv run --locked --no-sync python -m simple_agent
+
+evaluate:
+	uv run --locked --no-sync python scripts/evaluate_ollama.py
 

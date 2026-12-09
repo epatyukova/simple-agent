@@ -29,17 +29,11 @@ IGNORED_SUFFIXES = {".lock", ".pyc", ".png", ".jpg", ".jpeg", ".gif", ".pdf"}
 
 def files_to_scan(staged: bool) -> list[Path]:
     if staged:
-        output = subprocess.run(
-            ["git", "diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z"],
-            check=True,
-            capture_output=True,
-        ).stdout
-        return [Path(item) for item in output.decode().split("\0") if item]
-    return [
-        path
-        for path in Path(".").rglob("*")
-        if path.is_file() and ".git" not in path.parts
-    ]
+        command = ["git", "diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z"]
+    else:
+        command = ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"]
+    output = subprocess.run(command, check=True, capture_output=True).stdout
+    return [Path(item) for item in output.decode().split("\0") if item]
 
 
 def main() -> int:

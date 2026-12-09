@@ -30,5 +30,9 @@ jobs:
         if: hashFiles('pyproject.toml', 'uv.lock') != ''
         run: uv sync --locked --all-groups
       - name: Run standard verification
-        if: hashFiles('pyproject.toml', 'uv.lock') != ''
-        run: make verify
+        run: |
+          export PAGILA_OWNER_PASSWORD="$(openssl rand -hex 16)"
+          export PAGILA_READER_PASSWORD="$(openssl rand -hex 16)"
+          docker compose up --build --wait --wait-timeout 90
+          PAGILA_ACCEPTANCE=1 make verify
+

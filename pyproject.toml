@@ -1,0 +1,82 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "simple-agent"
+version = "0.1.0"
+description = "Local terminal chat for read-only questions about Pagila"
+readme = "README.md"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "pglast>=7,<8",
+    "psycopg[binary]>=3.2,<4",
+    "python-dotenv>=1.1,<2",
+]
+
+[project.scripts]
+simple-agent = "simple_agent.cli:main"
+
+[dependency-groups]
+dev = [
+    "deptry",
+    "import-linter",
+    "mypy",
+    "pip-audit",
+    "pytest",
+    "pytest-cov",
+    "ruff",
+    "vulture",
+]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP"]
+
+[tool.mypy]
+files = ["src", "tests", "scripts/evaluate_ollama.py"]
+strict = true
+
+[[tool.mypy.overrides]]
+module = ["pglast", "pglast.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+addopts = "--strict-markers"
+markers = ["acceptance: requires a running, seeded PostgreSQL instance"]
+
+[tool.coverage.run]
+source = ["simple_agent"]
+
+[tool.importlinter]
+root_package = "simple_agent"
+
+[[tool.importlinter.contracts]]
+name = "Agent depends on boundary interfaces, not the terminal or concrete adapters"
+type = "forbidden"
+source_modules = ["simple_agent.agent"]
+forbidden_modules = ["simple_agent.cli", "simple_agent.db", "simple_agent.ollama"]
+
+[[tool.importlinter.contracts]]
+name = "Adapters do not depend on the terminal, conversation, or each other"
+type = "independence"
+modules = ["simple_agent.cli", "simple_agent.db", "simple_agent.ollama"]
+ignore_imports = [
+    "simple_agent.cli -> simple_agent.db",
+    "simple_agent.cli -> simple_agent.ollama",
+]
+
+[[tool.importlinter.contracts]]
+name = "Shared contracts and schema do not depend on application layers"
+type = "forbidden"
+source_modules = ["simple_agent.contracts", "simple_agent.schema"]
+forbidden_modules = ["simple_agent.cli", "simple_agent.agent", "simple_agent.db", "simple_agent.ollama"]
+
+[tool.vulture]
+paths = ["src"]
+min_confidence = 80
+
+[tool.deptry]
+known_first_party = ["simple_agent"]

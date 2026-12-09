@@ -1,0 +1,24 @@
+services:
+  db:
+    build: ./db
+    environment:
+      POSTGRES_DB: pagila
+      POSTGRES_PASSWORD: ${PAGILA_OWNER_PASSWORD:?Set PAGILA_OWNER_PASSWORD in .env}
+      PAGILA_READER_PASSWORD: ${PAGILA_READER_PASSWORD:?Set PAGILA_READER_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${PAGILA_PORT:-5433}:5432"
+    volumes:
+      - pagila-data:/var/lib/postgresql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          PGPASSWORD="$$PAGILA_READER_PASSWORD"
+          psql -X -h 127.0.0.1 -U pagila_reader -d pagila -Atqc
+          'SELECT 1 FROM public.film LIMIT 1' | grep -qx 1
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pagila-data:

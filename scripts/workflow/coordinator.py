@@ -67,9 +67,7 @@ def save_state(state: dict[str, Any]) -> None:
     path = state_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(".tmp")
-    temporary.write_text(
-        json.dumps(state, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-    )
+    temporary.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     temporary.replace(path)
 
 
@@ -116,9 +114,7 @@ def manifest() -> dict[str, str]:
     if not tests.exists():
         return result
     for path in sorted(p for p in tests.rglob("*") if p.is_file()):
-        result[str(path.relative_to(root()))] = hashlib.sha256(
-            path.read_bytes()
-        ).hexdigest()
+        result[str(path.relative_to(root()))] = hashlib.sha256(path.read_bytes()).hexdigest()
     return result
 
 
@@ -161,10 +157,7 @@ def preflight() -> None:
         ).stdout.splitlines()
     ):
         raise SystemExit("WIP commits are not allowed")
-    if (
-        subprocess.run(["git", "diff", "--quiet"], check=False, cwd=root()).returncode
-        != 0
-    ):
+    if subprocess.run(["git", "diff", "--quiet"], check=False, cwd=root()).returncode != 0:
         raise SystemExit("working tree must be clean")
 
 
@@ -181,9 +174,7 @@ def handoff(role: str, item: str) -> None:
         "created_at": datetime.now(UTC).isoformat(),
         "protected_test_manifest": state.get("test_manifest"),
     }
-    path.write_text(
-        json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-    )
+    path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(path)
 
 
@@ -198,9 +189,7 @@ def start_branch() -> None:
         text=True,
         capture_output=True,
     ).stdout:
-        raise SystemExit(
-            "source tree must be clean before creating the implementation branch"
-        )
+        raise SystemExit("source tree must be clean before creating the implementation branch")
     branch = f"feat/{change_id()}"
     subprocess.run(["git", "switch", "-c", branch], cwd=root(), check=True)
     state["branch"] = branch
@@ -225,11 +214,7 @@ def archive(pr: str, merge_sha: str, merge_date: str) -> None:
     index = root() / "docs" / "archive" / "README.md"
     index.parent.mkdir(parents=True, exist_ok=True)
     entry = f"- {change_id()}: merged {merge_date}, PR #{pr}, merge {merge_sha}; [archive](pr-{pr}-{change_id()}/)\n"
-    existing = (
-        index.read_text(encoding="utf-8")
-        if index.exists()
-        else "# Planning archive\n\n"
-    )
+    existing = index.read_text(encoding="utf-8") if index.exists() else "# Planning archive\n\n"
     if entry not in existing:
         index.write_text(existing.rstrip() + "\n" + entry, encoding="utf-8")
     transition("archived", {"pr": pr, "merge_sha": merge_sha, "merge_date": merge_date})

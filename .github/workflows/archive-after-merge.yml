@@ -42,9 +42,34 @@ jobs:
           git diff --cached --quiet || git commit -m "docs: archive merged planning artifacts"
           git push --set-upstream origin "$branch"
           if [ "$(gh pr list --head "$branch" --json number --jq 'length')" = "0" ]; then
+            body="$(cat <<EOF
+          ## Summary
+
+          Archives the approved intent, spec, and plan for merged PR #${{ github.event.pull_request.number }}.
+
+          ## Change type
+
+          - [ ] Feature
+          - [ ] Bug fix
+          - [x] Documentation
+          - [ ] Refactor or maintenance
+          - [ ] Tests or tooling
+
+          ## Testing
+
+          The archival workflow validated the generated archive before opening this pull request.
+
+          ## Checklist
+
+          - [x] I have added or updated tests where needed.
+          - [x] I have run the relevant checks and reported their results above.
+          - [x] I have checked the change for secrets and sensitive data.
+          - [x] I have updated documentation when behavior or workflow changed.
+          EOF
+          )"
             gh pr create \
               --base "${{ github.event.repository.default_branch }}" \
               --head "$branch" \
               --title "docs: archive planning artifacts for #${{ github.event.pull_request.number }}" \
-              --body "Archives the approved intent, spec, and plan for merged PR #${{ github.event.pull_request.number }}."
+              --body "$body"
           fi
