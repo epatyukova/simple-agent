@@ -28,10 +28,10 @@ jobs:
       - name: Open archival follow-up pull request
         env:
           GH_TOKEN: ${{ github.token }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          PR_TITLE="${{ github.event.pull_request.title }}"
           slug="$(printf '%s' "$PR_TITLE" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//')"
           slug="${slug:-change}"
           branch="docs/archive-pr-${{ github.event.pull_request.number }}-$slug"

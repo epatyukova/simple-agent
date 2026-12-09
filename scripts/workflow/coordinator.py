@@ -204,9 +204,9 @@ def archive(pr: str, merge_sha: str, merge_date: str) -> None:
     destination.mkdir(parents=True, exist_ok=True)
     for name in ("intent.md", "spec.md", "plan.md"):
         source_file = source / name
-        if not source_file.exists() and not (destination / name).exists():
-            raise SystemExit(f"cannot archive missing artifact: {source_file}")
         target = destination / name
+        if not source_file.exists() and not target.exists():
+            raise SystemExit(f"cannot archive missing artifact: {source_file}")
         if (
             source_file.exists()
             and target.exists()
