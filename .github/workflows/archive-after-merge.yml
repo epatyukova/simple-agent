@@ -28,17 +28,20 @@ jobs:
       - name: Open archival follow-up pull request
         env:
           GH_TOKEN: ${{ github.token }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          branch="docs/archive-pr-${{ github.event.pull_request.number }}"
+          slug="$(printf '%s' "$PR_TITLE" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//')"
+          slug="${slug:-change}"
+          branch="docs/archive-pr-${{ github.event.pull_request.number }}-$slug"
           if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
             git fetch origin "$branch"
             git switch --track -c "$branch" "origin/$branch"
           else
             git switch -c "$branch"
           fi
-          git add docs/archive .agent/workflow
+          git add -A docs .agent/workflow
           git diff --cached --quiet || git commit -m "docs: archive merged planning artifacts"
           git push --set-upstream origin "$branch"
           if [ "$(gh pr list --head "$branch" --json number --jq 'length')" = "0" ]; then

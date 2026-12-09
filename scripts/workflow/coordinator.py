@@ -204,20 +204,39 @@ def archive(pr: str, merge_sha: str, merge_date: str) -> None:
     destination.mkdir(parents=True, exist_ok=True)
     for name in ("intent.md", "spec.md", "plan.md"):
         source_file = source / name
-        if not source_file.exists():
-            raise SystemExit(f"cannot archive missing artifact: {source_file}")
         target = destination / name
-        if target.exists() and target.read_bytes() != source_file.read_bytes():
+        if not source_file.exists() and not target.exists():
+            raise SystemExit(f"cannot archive missing artifact: {source_file}")
+        if (
+            source_file.exists()
+            and target.exists()
+            and target.read_bytes() != source_file.read_bytes()
+        ):
             raise SystemExit(f"archive conflict: {target}")
-        if not target.exists():
-            shutil.copy2(source_file, target)
+        if source_file.exists():
+            if target.exists():
+                source_file.unlink()
+            else:
+                shutil.move(str(source_file), str(target))
     index = root() / "docs" / "archive" / "README.md"
     index.parent.mkdir(parents=True, exist_ok=True)
     entry = f"- {change_id()}: merged {merge_date}, PR #{pr}, merge {merge_sha}; [archive](pr-{pr}-{change_id()}/)\n"
     existing = index.read_text(encoding="utf-8") if index.exists() else "# Planning archive\n\n"
     if entry not in existing:
         index.write_text(existing.rstrip() + "\n" + entry, encoding="utf-8")
-    transition("archived", {"pr": pr, "merge_sha": merge_sha, "merge_date": merge_date})
+    state = load_state()
+    if state["state"] != "archived":
+        state["state"] = "merged"
+        state["updated_at"] = datetime.now(UTC).isoformat()
+        state.setdefault("history", []).append(
+            {
+                "state": "merged",
+                "at": state["updated_at"],
+                "evidence": {"pr": pr, "merge_sha": merge_sha, "merge_date": merge_date},
+            }
+        )
+        save_state(state)
+        transition("archived", {"pr": pr, "merge_sha": merge_sha, "merge_date": merge_date})
 
 
 def main() -> int:
