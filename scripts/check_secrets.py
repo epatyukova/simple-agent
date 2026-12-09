@@ -35,6 +35,7 @@ def files_to_scan(staged: bool) -> list[Path]:
     output = subprocess.run(command, check=True, capture_output=True).stdout
     return [Path(item) for item in output.decode().split("\0") if item]
 
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--staged", action="store_true")
